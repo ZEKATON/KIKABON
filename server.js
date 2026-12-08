@@ -464,9 +464,12 @@ function serveStatic(pathname, res) {
       res.end('404 Not Found');
       return;
     }
+    const cacheControl = ['html', 'css', 'js'].includes(extname)
+      ? 'no-cache, no-store, must-revalidate'
+      : 'public, max-age=86400';
     res.writeHead(200, {
       'Content-Type': contentType,
-      'Cache-Control': 'public, max-age=31536000',
+      'Cache-Control': cacheControl,
     });
     const stream = fs.createReadStream(filePath);
     stream.pipe(res);
