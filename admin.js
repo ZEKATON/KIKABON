@@ -1090,6 +1090,14 @@ const Admin = (() => {
       const reason = data.reason === 'ended' ? 'fin de partie' : 'nouvelle session';
       App.showToast(`Liste des joueurs remise a zero (${reason})`, 'success');
     });
+
+    adminSSE.addEventListener('init', e => {
+      const data = JSON.parse(e.data || '{}');
+      const players = Array.isArray(data.players) ? data.players : [];
+
+      App.state.players = players;
+      Lobby.refreshPlayers();
+    });
   }
 
   async function launchGame() {
