@@ -502,6 +502,9 @@ const App = (() => {
   function init() {
     document.addEventListener('fullscreenchange', updateFullscreenButton);
     document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+    document.addEventListener('mozfullscreenchange', updateFullscreenButton);
+    const fullscreenButton = document.getElementById('fullscreen-toggle');
+    if (fullscreenButton) fullscreenButton.addEventListener('click', toggleFullscreen);
     updateFullscreenButton();
     initAvatarGrid();
     loadSettings();
@@ -711,7 +714,7 @@ const App = (() => {
   function updateFullscreenButton() {
     const button = document.getElementById('fullscreen-toggle');
     if (!button) return;
-    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
     button.textContent = isFullscreen ? '↙' : '⛶';
     button.title = isFullscreen ? 'Quitter le plein écran' : 'Afficher en plein écran';
     button.setAttribute('aria-label', button.title);
@@ -720,18 +723,20 @@ const App = (() => {
 
   async function toggleFullscreen() {
     try {
-      const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement);
       if (isFullscreen) {
         if (document.exitFullscreen) await document.exitFullscreen();
         else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
       } else {
         const root = document.documentElement;
-        if (root.requestFullscreen) await root.requestFullscreen();
+        if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: 'hide' });
         else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        else if (root.mozRequestFullScreen) root.mozRequestFullScreen();
         else showToast('Le plein écran n\'est pas pris en charge par ce navigateur.', 'error');
       }
     } catch (error) {
-      showToast('Impossible de modifier le plein écran.', 'error');
+      showToast('Le plein écran doit être lancé depuis un clic. Réessaie.', 'error');
     } finally {
       updateFullscreenButton();
     }
