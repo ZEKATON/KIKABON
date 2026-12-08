@@ -15,7 +15,6 @@ const App = (() => {
       soundEnabled: true,
     },
     savedQuizzes: [],
-    savedFillActivities: [],
     // Pour la gestion des jeux
     gameCode: null,     // Code à 4 chiffres pour la session actuelle
     adminToken: null,   // Token d'authentification admin (retourné par /api/host)
@@ -41,10 +40,10 @@ const App = (() => {
   const QUIZ_STORAGE_LEGACY_KEYS = ['quizzes'];
   const QUESTIONS_STORAGE_KEY = 'quizrace_questions';
   const SETTINGS_STORAGE_KEY = 'quizrace_settings';
-  const FILL_STORAGE_KEY = 'quizrace_fill_activities';
 
   // ---- Garde admin ----
-  const ADMIN_SCREENS = new Set(['screen-quiz-list', 'screen-admin', 'screen-lobby', 'screen-game', 'screen-fill-builder', 'screen-fill-game']);
+  const ADMIN_SCREENS = new Set(['screen-quiz-list', 'screen-admin', 'screen-lobby', 'screen-game']);
+
   const ADMIN_PASSWORD = 'FORMA974';
   const ADMIN_SESSION_KEY = 'kikabon_admin_ok';
 
@@ -149,36 +148,23 @@ const App = (() => {
     return [];
   }
 
-  // ---- Stockage unifié : quizzes + textes à trous dans la même clé ----
+  // ---- Stockage des quiz ----
   function _readAllActivities() {
     return readSavedQuizzesFromStorage();
-  }
-
-  function _isFillActivity(item) {
-    return !!item
-      && typeof item === 'object'
-      && Array.isArray(item.segments)
-      && Array.isArray(item.holes)
-      && typeof item.name === 'string';
   }
 
   function _isQuizActivity(item) {
     return !!item
       && typeof item === 'object'
-      && !_isFillActivity(item)
       && (Array.isArray(item.questions)
         || typeof item.gameCode === 'string'
         || typeof item.count === 'number'
         || typeof item.moduleId === 'string');
   }
 
-  function _writeAllActivities(quizzes, fills) {
+  function _writeAllActivities(quizzes) {
     const safeQuizzes = (Array.isArray(quizzes) ? quizzes : []).filter(_isQuizActivity);
-    const safeFills = (Array.isArray(fills) ? fills : []).filter(_isFillActivity);
-    const tagged = [
-      ...safeQuizzes.map(q => ({ ...q, type: 'quiz' })),
-      ...safeFills.map(f => ({ ...f, type: 'fill' })),
-    ];
+    const tagged = safeQuizzes.map(q => ({ ...q, type: 'quiz' }));
     const payload = safeStringifyJson(tagged, QUIZ_STORAGE_KEY);
     if (payload === null) return false;
     try { localStorage.setItem(QUIZ_STORAGE_KEY, payload); return true; } catch (e) { return false; }
@@ -212,7 +198,7 @@ const App = (() => {
   function persistSavedQuizzes(nextQuizzes) {
     const source = Array.isArray(nextQuizzes) ? nextQuizzes : state.savedQuizzes;
     const { quizzes } = normalizeSavedQuizzes(source);
-    const ok = _writeAllActivities(quizzes, state.savedFillActivities);
+    const ok = _writeAllActivities(quizzes);
     if (!ok) {
       console.log('[storage] failed to save quizzes');
       return false;
@@ -422,50 +408,11 @@ const App = (() => {
   // ---- Charger quiz sauvegardés ----
   function loadSavedQuizzes() {
     const all = _readAllActivities();
-    const quizItems = all.filter(item => item.type !== 'fill').filter(_isQuizActivity);
-    const fillItems = all.filter(item => item.type === 'fill').filter(_isFillActivity);
+    const quizItems = all
+      .filter(_isQuizActivity);
     const normalized = normalizeSavedQuizzes(quizItems);
     state.savedQuizzes = normalized.quizzes;
-    if (normalized.changed) {
-      _writeAllActivities(state.savedQuizzes, fillItems);
-    }
-  }
-
-  function loadSavedFillActivities() {
-    const all = _readAllActivities();
-    const cleanFills = all.filter(item => item.type === 'fill').filter(_isFillActivity);
-    state.savedFillActivities = cleanFills;
-    // Migration depuis l'ancienne clé séparée
-    try {
-      const legacyRaw = localStorage.getItem(FILL_STORAGE_KEY);
-      if (legacyRaw) {
-        const legacyFills = JSON.parse(legacyRaw);
-        if (Array.isArray(legacyFills) && legacyFills.length > 0) {
-          const existingIds = new Set(state.savedFillActivities.map(f => f.id));
-          const toMigrate = legacyFills.filter(_isFillActivity).filter(f => !existingIds.has(f.id));
-          if (toMigrate.length > 0) {
-            state.savedFillActivities = [...state.savedFillActivities, ...toMigrate];
-            _writeAllActivities(state.savedQuizzes, state.savedFillActivities);
-          }
-        }
-        localStorage.removeItem(FILL_STORAGE_KEY);
-      }
-    } catch (e) {}
-
-    // Nettoyage automatique si des données non-fill se sont glissées côté fills
-    const rawFillCount = all.filter(item => item.type === 'fill').length;
-    if (rawFillCount !== state.savedFillActivities.length) {
-      _writeAllActivities(state.savedQuizzes, state.savedFillActivities);
-    }
-  }
-
-  function persistSavedFillActivities(list) {
-    const source = (Array.isArray(list) ? list : state.savedFillActivities).filter(_isFillActivity);
-    const ok = _writeAllActivities(state.savedQuizzes, source);
-    if (!ok) return false;
-    state.savedFillActivities = source;
-    renderQuizList();
-    return true;
+    if (normalized.changed) _writeAllActivities(state.savedQuizzes);
   }
 
   // ---- Sons ----
@@ -556,7 +503,6 @@ const App = (() => {
     initAvatarGrid();
     loadSettings();
     loadSavedQuizzes();
-    loadSavedFillActivities();
 
     // Sauvegarde auto des paramètres (admin seulement)
     ['setting-time','setting-advance','setting-track','setting-sound'].forEach(id => {
@@ -739,7 +685,7 @@ const App = (() => {
           <button class="quiz-card-btn" onclick="Admin.loadAndLaunchQuiz(${quiz.id}); event.stopPropagation();">
             ▶️ Lancer
           </button>
-          <button class="quiz-card-btn secondary" onclick="Admin.loadSavedQuiz(${quiz.id}); App.showScreen('screen-admin'); event.stopPropagation();">
+          <button class="quiz-card-btn" onclick="Admin.loadSavedQuiz(${quiz.id}); App.showScreen('screen-admin'); event.stopPropagation();">
             ✏️ Modifier
           </button>
         </div>
@@ -759,7 +705,7 @@ const App = (() => {
     renderQuizList();
   }
 
-  return { state, AVATARS, PLAYER_COLORS, showScreen, requestAdminAccess, submitAdminPassword, cancelAdminAccess, joinGame, joinGameWithCode, goToJoinStep, initQuizList, renderQuizList, showToast, playSound, startLobbyMusic, stopLobbyMusic, loadSavedQuizzes, persistSavedQuizzes, loadSavedFillActivities, persistSavedFillActivities, updateTrackLength, updateAdminCurrentCodeBadge, init };
+  return { state, AVATARS, PLAYER_COLORS, showScreen, requestAdminAccess, submitAdminPassword, cancelAdminAccess, joinGame, joinGameWithCode, goToJoinStep, initQuizList, renderQuizList, showToast, playSound, startLobbyMusic, stopLobbyMusic, loadSavedQuizzes, persistSavedQuizzes, updateTrackLength, updateAdminCurrentCodeBadge, init };
 })();
 
 // ============================================================

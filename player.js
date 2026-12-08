@@ -28,8 +28,6 @@ const playerState = {
   score: 0,
   correctCount: 0,
   totalQuestions: 0,
-  fillLiveCorrectMap: {},
-  fillLiveScoreBase: 0,
   lastServerState: null,
 };
 let reconnectTimeout = null;
@@ -166,27 +164,6 @@ function playPlayerSound(type) {
       g.gain.setValueAtTime(0.08, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
       o.start(now); o.stop(now + 0.14);
-    } else if (type === 'fill-super') {
-      [784, 988].forEach((f, i) => {
-        const o = playerAudioCtx.createOscillator();
-        const g = playerAudioCtx.createGain();
-        o.type = 'triangle';
-        o.frequency.setValueAtTime(f, now + i * 0.06);
-        o.connect(g); g.connect(playerAudioCtx.destination);
-        g.gain.setValueAtTime(0.09, now + i * 0.06);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.18);
-        o.start(now + i * 0.06); o.stop(now + i * 0.22);
-      });
-    } else if (type === 'fill-wrong') {
-      const o = playerAudioCtx.createOscillator();
-      const g = playerAudioCtx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(280, now);
-      o.frequency.exponentialRampToValueAtTime(180, now + 0.2);
-      o.connect(g); g.connect(playerAudioCtx.destination);
-      g.gain.setValueAtTime(0.08, now);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-      o.start(now); o.stop(now + 0.24);
     }
   } catch (e) {}
 }
@@ -331,7 +308,6 @@ async function tryRestoreSession() {
       gamePhase: joinData.gamePhase,
       currentQuestion: joinData.currentQuestion || null,
       currentQuestionIndex: Number.isInteger(joinData.currentQuestionIndex) ? joinData.currentQuestionIndex : null,
-      currentFill: joinData.currentFill || null,
     };
   } catch (e) { return false; }
   playerState.gameCode       = saved.gameCode;
@@ -404,7 +380,6 @@ async function tryAutoJoinByStoredName() {
       gamePhase: data.gamePhase,
       currentQuestion: data.currentQuestion || null,
       currentQuestionIndex: Number.isInteger(data.currentQuestionIndex) ? data.currentQuestionIndex : null,
-      currentFill: data.currentFill || null,
     });
 
     connectSSE(code);
@@ -449,31 +424,9 @@ function applyServerPhaseState(state) {
     return;
   }
 
-  if (gamePhase === 'fill') {
-    if (state.currentFill) {
-      playerState.fillActivity = state.currentFill;
-      playerState.fillAnswers = {};
-      playerState.fillSubmitted = false;
-      playerState.fillLiveCorrectMap = {};
-      playerState.fillLiveScoreBase = Number(playerState.score || 0);
-      _renderFillScreen(state.currentFill);
-      showScreen('screen-fill');
-      if (state.currentFill.timerEnded || Number(state.currentFill.timeLeft) <= 0) {
-        const msg = document.getElementById('fill-player-status-msg');
-        if (msg) msg.textContent = '⏰ Temps écoulé !';
-        submitFillAnswers();
-      }
-    } else {
-      showScreen('screen-game');
-      const status = document.getElementById('game-status');
-      if (status) status.textContent = '⏳ Synchronisation du texte en cours...';
-    }
-    return;
-  }
-
   if (gamePhase === 'ended') {
     const activeScreen = getActiveScreenId();
-    if (activeScreen !== 'screen-fill-results' && activeScreen !== 'screen-podium') {
+    if (activeScreen !== 'screen-podium') {
       clearSession();
       showScreen('screen-lobby');
     }
@@ -736,7 +689,6 @@ async function joinGameWithCode() {
       gamePhase: data.gamePhase,
       currentQuestion: data.currentQuestion || null,
       currentQuestionIndex: Number.isInteger(data.currentQuestionIndex) ? data.currentQuestionIndex : null,
-      currentFill: data.currentFill || null,
     });
     if (!data.gamePhase || data.gamePhase === 'lobby' || data.gamePhase === 'waiting') {
       const footerMsg = document.querySelector('#screen-lobby .lobby-footer p');
@@ -793,7 +745,6 @@ function connectSSE(code) {
           gamePhase: data.gamePhase,
           currentQuestion: data.currentQuestion || null,
           currentQuestionIndex: Number.isInteger(data.currentQuestion && data.currentQuestion.idx) ? data.currentQuestion.idx : null,
-          currentFill: data.currentFill || null,
         });
       }
     });
@@ -868,47 +819,13 @@ function connectSSE(code) {
 
       const activeScreen = getActiveScreenId();
       const justSawScores = (Date.now() - _lastScoreShownAt) < 60000;
-      if (justSawScores || activeScreen === 'screen-fill-results' || activeScreen === 'screen-podium') {
+      if (justSawScores) {
         clearTimeout(_pendingScoreRedirectTimer);
         showToast('Bravo ! Vous avez 1 minute pour voir votre score…', 'success');
         _pendingScoreRedirectTimer = setTimeout(doRedirect, 60000);
       } else {
         doRedirect();
       }
-    });
-
-    // ---- Fill activity SSE events ----
-    sse.addEventListener('fillStart', function(e) {
-      const data = JSON.parse(e.data);
-      playerState.fillActivity = data;
-      playerState.fillAnswers = {};
-      playerState.fillSubmitted = false;
-      playerState.fillLiveCorrectMap = {};
-      playerState.fillLiveScoreBase = Number(playerState.score || 0);
-      _renderFillScreen(data);
-      showScreen('screen-fill');
-    });
-
-    sse.addEventListener('fillTimerEnd', function() {
-      const msg = document.getElementById('fill-player-status-msg');
-      if (msg) msg.textContent = '⏰ Temps écoulé !';
-      submitFillAnswers();
-    });
-
-    sse.addEventListener('fillWordPlaced', function(e) {
-      const data = JSON.parse(e.data || '{}');
-      _applyLiveFillFeedback(data);
-    });
-
-    sse.addEventListener('fillWordTyped', function(e) {
-      const data = JSON.parse(e.data || '{}');
-      _applyLiveFillFeedback(data);
-    });
-
-    sse.addEventListener('fillCorrectionEnd', function(e) {
-      const data = JSON.parse(e.data);
-      _showFillResults(data);
-      _lastScoreShownAt = Date.now();
     });
 
     sse.onerror = function() {
@@ -1348,344 +1265,3 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   });
 });
-
-// ============================================================
-//  FILL ACTIVITY — Côté joueur
-// ============================================================
-
-function _renderFillScreen(data) {
-  const { segments, holes, level, name } = data;
-
-  // Mettre à jour l'avatar/nom du joueur dans l'en-tête fill
-  const avatarEl = document.getElementById('fill-player-avatar');
-  const nameEl   = document.getElementById('fill-player-name');
-  if (avatarEl && playerState.currentPlayer) avatarEl.textContent = playerState.currentPlayer.avatar;
-  if (nameEl   && playerState.currentPlayer) nameEl.textContent   = playerState.currentPlayer.name;
-  const liveScoreEl = document.getElementById('fill-live-score');
-  if (liveScoreEl) liveScoreEl.textContent = 'Score: ' + Number(playerState.score || 0);
-
-  // Démarrer le chrono côté joueur
-  const fillTimeLeft = Number.isFinite(Number(data && data.timeLeft))
-    ? Number(data.timeLeft)
-    : (Number.isFinite(Number(data && data.timeLimit)) ? Number(data.timeLimit) : 300);
-  _startFillPlayerTimer(fillTimeLeft);
-
-  // Réinitialiser les contrôles de validation joueur
-  const submitBtn = document.getElementById('btn-fill-player-submit');
-  const submittedMsg = document.getElementById('fill-submitted-msg');
-  if (submitBtn) {
-    submitBtn.style.display = '';
-    submitBtn.disabled = false;
-  }
-  if (submittedMsg) submittedMsg.style.display = 'none';
-
-  // Construire le texte
-  const textContainer = document.getElementById('fill-player-text');
-  if (textContainer) {
-    let html = '';
-    segments.forEach(function(seg, i) {
-      html += seg.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-      if (i < holes.length) {
-        const h = holes[i];
-        if (level === 1) {
-          // Zone cible — clic pour y déposer le mot sélectionné
-          html += `<span class="fill-player-drop" data-hole-id="${h.id}"
-            onclick="_playerPlaceInZone(event,${h.id})">___</span>`;
-        } else {
-          // Champ de saisie
-          html += `<input type="text" class="fill-player-input" data-hole-id="${h.id}"
-            placeholder="________"
-            autocomplete="off"
-            inputmode="text"
-            onkeydown="if(event.key==='Enter'){event.preventDefault(); submitFillAnswers();}"
-            oninput="_playerTypeWord(${h.id}, this.value)">`;
-        }
-      }
-    });
-    textContainer.innerHTML = html;
-  }
-
-  // Banque de mots (niveau 1)
-  const bankContainer = document.getElementById('fill-player-word-bank');
-  const chipsContainer = document.getElementById('fill-player-chips');
-  if (level === 1 && holes.length > 0) {
-    if (bankContainer) bankContainer.style.display = '';
-    if (chipsContainer) {
-      const shuffled = holes.slice().sort(function() { return Math.random() - 0.5; });
-      chipsContainer.innerHTML = shuffled.map(function(h) {
-        return `<span class="fill-word-chip player-chip"
-          data-word="${_escHtmlPlayer(h.word)}"
-          onclick="_playerSelectChip(event,'${h.word.replace(/'/g,"\\'")}')">
-          ${_escHtmlPlayer(h.word)}
-        </span>`;
-      }).join('');
-    }
-  } else {
-    if (bankContainer) bankContainer.style.display = 'none';
-  }
-
-  // Restore previously submitted answers if SSE reconnected mid-session
-  try {
-    var _savedSubmit = JSON.parse(sessionStorage.getItem('kikabon_fill_submitted') || 'null');
-    if (_savedSubmit && _savedSubmit.gameCode === playerState.gameCode) {
-      playerState.fillSubmitted = true;
-      if (!playerState.fillAnswers) playerState.fillAnswers = {};
-      (_savedSubmit.answers || []).forEach(function(a) {
-        playerState.fillAnswers[a.holeId] = a.word;
-        if (level === 1) {
-          var zone = document.querySelector('#fill-player-text .fill-player-drop[data-hole-id="' + a.holeId + '"]');
-          if (zone && a.word) {
-            zone.textContent = a.word;
-            zone.setAttribute('data-placed', a.word);
-            zone.classList.add('filled');
-          }
-        } else {
-          var inp = document.querySelector('#fill-player-text .fill-player-input[data-hole-id="' + a.holeId + '"]');
-          if (inp) inp.value = a.word;
-        }
-      });
-      var _submitBtnR = document.getElementById('btn-fill-player-submit');
-      var _submittedMsgR = document.getElementById('fill-submitted-msg');
-      if (_submitBtnR) { _submitBtnR.disabled = true; _submitBtnR.style.display = 'none'; }
-      if (_submittedMsgR) _submittedMsgR.style.display = '';
-    }
-  } catch (e) {}
-}
-
-function _applyLiveFillFeedback(data) {
-  if (!playerState.fillActivity) return;
-  const holeId = Number(data && data.holeId);
-  if (!Number.isInteger(holeId)) return;
-  const adminWord = String((data && data.word) || '').trim().toLowerCase();
-  if (!adminWord) return;
-
-  const playerWord = String((playerState.fillAnswers && playerState.fillAnswers[holeId]) || '').trim().toLowerCase();
-  const isCorrect = playerWord && playerWord === adminWord;
-  playerState.fillLiveCorrectMap[holeId] = !!isCorrect;
-
-  const msg = document.getElementById('fill-player-status-msg');
-  if (msg) {
-    msg.textContent = isCorrect ? 'SUPER ✅' : 'INCORRECT ❌';
-    msg.classList.toggle('fill-live-super', !!isCorrect);
-    msg.classList.toggle('fill-live-wrong', !isCorrect);
-    msg.classList.remove('fill-live-pulse');
-    void msg.offsetWidth;
-    msg.classList.add('fill-live-pulse');
-  }
-
-  playPlayerSound(isCorrect ? 'fill-super' : 'fill-wrong');
-
-  const correctCount = Object.values(playerState.fillLiveCorrectMap).filter(Boolean).length;
-  const totalHolesLive = (playerState.fillActivity && playerState.fillActivity.holes) ? playerState.fillActivity.holes.length : Object.keys(playerState.fillLiveCorrectMap).length || 1;
-  const liveScoreEl = document.getElementById('fill-live-score');
-  if (liveScoreEl) {
-    liveScoreEl.textContent = correctCount + ' / ' + totalHolesLive + ' ✓';
-    liveScoreEl.classList.remove('fill-live-score-pop');
-    void liveScoreEl.offsetWidth;
-    liveScoreEl.classList.add('fill-live-score-pop');
-  }
-
-  // Overlay de feedback centré
-  var overlay = document.getElementById('fill-feedback-overlay');
-  if (overlay) {
-    overlay.innerHTML = '<div class="fill-feedback-bubble ' + (isCorrect ? 'super' : 'wrong') + '">' + (isCorrect ? 'SUPER ✅' : 'INCORRECT ❌') + '</div>';
-    overlay.style.display = 'flex';
-    clearTimeout(window._fillFeedbackTimer);
-    window._fillFeedbackTimer = setTimeout(function() { overlay.style.display = 'none'; }, 2500);
-  }
-}
-
-
-var _fillPlayerTimerInterval = null;
-var _selectedFillWord = null;
-var _selectedFillChipEl = null;
-
-function _startFillPlayerTimer(seconds) {
-  clearInterval(_fillPlayerTimerInterval);
-  var remaining = seconds;
-  function update() {
-    var m = Math.floor(remaining / 60);
-    var s = remaining % 60;
-    var el = document.getElementById('fill-player-timer');
-    if (el) el.textContent = m + ':' + String(s).padStart(2,'0');
-    if (remaining <= 0) clearInterval(_fillPlayerTimerInterval);
-    remaining--;
-  }
-  update();
-  _fillPlayerTimerInterval = setInterval(update, 1000);
-}
-
-function _escHtmlPlayer(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-// ---- Interaction clic pour niveau 1 ----
-function _playerSelectChip(event, word) {
-  if (_selectedFillChipEl) _selectedFillChipEl.classList.remove('chip-selected');
-  if (_selectedFillWord === word && _selectedFillChipEl === event.currentTarget) {
-    _selectedFillWord = null;
-    _selectedFillChipEl = null;
-    return;
-  }
-  _selectedFillWord = word;
-  _selectedFillChipEl = event.currentTarget;
-  _selectedFillChipEl.classList.add('chip-selected');
-}
-
-function _playerPlaceInZone(event, holeId) {
-  var zone = event.currentTarget;
-  var already = zone.getAttribute('data-placed') || '';
-  if (_selectedFillWord) {
-    if (already) _returnFillWordToBank(already);
-    zone.textContent = _selectedFillWord;
-    zone.classList.add('filled');
-    zone.setAttribute('data-placed', _selectedFillWord);
-    if (!playerState.fillAnswers) playerState.fillAnswers = {};
-    playerState.fillAnswers[holeId] = _selectedFillWord;
-    _removeFillChipFromBank(_selectedFillWord);
-    if (_selectedFillChipEl) _selectedFillChipEl.classList.remove('chip-selected');
-    _selectedFillWord = null;
-    _selectedFillChipEl = null;
-  } else if (already) {
-    _returnFillWordToBank(already);
-    zone.textContent = '___';
-    zone.classList.remove('filled');
-    zone.removeAttribute('data-placed');
-    if (playerState.fillAnswers) delete playerState.fillAnswers[holeId];
-  }
-}
-
-function _returnFillWordToBank(word) {
-  var bank = document.getElementById('fill-player-chips');
-  if (!bank) return;
-  if (bank.querySelector('[data-word="' + _escHtmlPlayer(word) + '"]')) return;
-  var chip = document.createElement('span');
-  chip.className = 'fill-word-chip player-chip';
-  chip.setAttribute('data-word', _escHtmlPlayer(word));
-  chip.textContent = word;
-  chip.onclick = function(e) { _playerSelectChip(e, word); };
-  bank.appendChild(chip);
-}
-
-function _removeFillChipFromBank(word) {
-  var bank = document.getElementById('fill-player-chips');
-  if (!bank) return;
-  var chip = bank.querySelector('[data-word="' + _escHtmlPlayer(word) + '"]');
-  if (chip) chip.remove();
-}
-
-function _playerTypeWord(holeId, value) {
-  if (!playerState.fillAnswers) playerState.fillAnswers = {};
-  playerState.fillAnswers[holeId] = value;
-}
-
-function submitFillAnswers() {
-  if (playerState.fillSubmitted) return;
-  var activity = playerState.fillActivity;
-  if (!activity) return;
-  var answers = [];
-  if (activity.level === 1) {
-    document.querySelectorAll('#fill-player-text .fill-player-drop').forEach(function(zone) {
-      var holeId = Number(zone.getAttribute('data-hole-id'));
-      var word   = zone.getAttribute('data-placed') || '';
-      answers.push({ holeId: holeId, word: word });
-    });
-  } else {
-    document.querySelectorAll('#fill-player-text .fill-player-input').forEach(function(inp) {
-      var holeId = Number(inp.getAttribute('data-hole-id'));
-      answers.push({ holeId: holeId, word: inp.value.trim() });
-    });
-  }
-  // Sync fillAnswers from DOM snapshot so display remains consistent after reconnects
-  if (!playerState.fillAnswers) playerState.fillAnswers = {};
-  answers.forEach(function(a) { playerState.fillAnswers[a.holeId] = a.word; });
-  playerState.fillSubmitted = true;
-  // Persist to sessionStorage so answers survive SSE disconnects/reconnects
-  try {
-    sessionStorage.setItem('kikabon_fill_submitted', JSON.stringify({
-      gameCode: playerState.gameCode,
-      answers: answers,
-    }));
-  } catch (e) {}
-  var submitBtn = document.getElementById('btn-fill-player-submit');
-  var submittedMsg = document.getElementById('fill-submitted-msg');
-  if (submitBtn) {
-    submitBtn.disabled = true;
-    submitBtn.style.display = 'none';
-  }
-  if (submittedMsg) submittedMsg.style.display = '';
-  clearInterval(_fillPlayerTimerInterval);
-  _sendFillAnswersWithRetry(answers, 3);
-}
-
-function _sendFillAnswersWithRetry(answers, retriesLeft) {
-  if (!playerState.gameCode || !playerState.currentPlayer) return;
-  fetch(apiUrl('/api/fill-answer/' + playerState.gameCode), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      playerId: playerState.currentPlayer.id,
-      answers: answers,
-    }),
-  }).catch(function() {
-    if (retriesLeft > 0) {
-      setTimeout(function() { _sendFillAnswersWithRetry(answers, retriesLeft - 1); }, 2500);
-    }
-  });
-}
-
-function _showFillResults(data) {
-  clearInterval(_fillPlayerTimerInterval);
-  if (!playerState.currentPlayer) return;
-  var myResult = data.scores && data.scores.find(function(s) { return s.playerId === playerState.currentPlayer.id; });
-  var delta = myResult ? myResult.delta || 0 : 0;
-  var results = myResult ? myResult.results || [] : [];
-  var holes  = data.holes  || (playerState.fillActivity && playerState.fillActivity.holes) || [];
-  var segments = playerState.fillActivity ? playerState.fillActivity.segments : [];
-  // Mettre à jour le score
-  playerState.score = (playerState.score || 0) + delta;
-  if (playerState.currentPlayer) playerState.currentPlayer.score = playerState.score;
-  saveSession();
-
-  // Construire le texte avec couleurs correct/faux
-  var textContainer = document.getElementById('fill-results-text');
-  if (textContainer) {
-    var html = '';
-    segments.forEach(function(seg, i) {
-      html += seg.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
-      if (i < holes.length) {
-        var h = holes[i];
-        var r = results.find(function(x) { return x.holeId === h.id; });
-        var cls = r ? (r.correct ? 'fill-result-correct' : 'fill-result-wrong') : '';
-        var playerAns = (playerState.fillAnswers && playerState.fillAnswers[h.id]) || '';
-        var correctWord = data.correctAnswers ? data.correctAnswers[h.id] : h.word;
-        if (r && r.correct) {
-          html += `<span class="fill-result-blank ${cls}">${_escHtmlPlayer(h.word)}</span>`;
-        } else {
-          html += `<span class="fill-result-blank ${cls}" title="Réponse : ${_escHtmlPlayer(correctWord)}">${_escHtmlPlayer(playerAns) || '___'} <small>(${_escHtmlPlayer(correctWord)})</small></span>`;
-        }
-      }
-    });
-    textContainer.innerHTML = html;
-  }
-
-  var scoreEl = document.getElementById('fill-results-score');
-  var iconEl  = document.getElementById('fill-results-icon');
-  var msgEl = document.getElementById('fill-results-message');
-  var totalHoles = holes.length || 1;
-  var correctCount = results.filter(function(r) { return r.correct; }).length;
-  var pct = Math.round(correctCount / totalHoles * 100);
-  if (scoreEl) scoreEl.textContent = pct + '% correct';
-  if (msgEl) {
-    if (pct >= 90) msgEl.textContent = 'Excellent travail, bravo !';
-    else if (pct >= 60) msgEl.textContent = 'Très bien, continue comme ça !';
-    else msgEl.textContent = 'Ne lâche rien, tu vas progresser !';
-  }
-  if (iconEl) {
-    if (correctCount === totalHoles) iconEl.textContent = '🏆';
-    else if (correctCount >= totalHoles / 2) iconEl.textContent = '⭐';
-    else iconEl.textContent = '💪';
-  }
-
-  showScreen('screen-fill-results');
-}

@@ -4,7 +4,8 @@
   "description": "KIKABON - jeu quiz live pour la formation",
   "private": true,
   "scripts": {
-    "start": "node server.js",
+    "prestart": "node scripts/cleanup-port.js",
+    "start": "npm run build && node server.js",
     "build": "node -e \"const fs=require('fs'); const files=[['index (2).html','public/index.html'],['player.html','public/player.html'],['style.css','public/style.css'],['app.js','public/app.js'],['admin.js','public/admin.js'],['game.js','public/game.js'],['player.js','public/player.js'],['_redirects','public/_redirects']]; if(!fs.existsSync('public')) fs.mkdirSync('public'); files.forEach(([src,dest])=>fs.copyFileSync(src,dest)); console.log('Build completed - files copied to ./public');\"",
     "clean": "node -e \"const fs=require('fs'); if(fs.existsSync('public')) fs.rmSync('public',{recursive:true,force:true}); console.log('Clean completed - public directory removed');\"",
     "test": "echo \"No tests configured\" && exit 0"
@@ -18,6 +19,8 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
-    "live-server": "^1.2.0"
+    "jsdom": "^29.1.1",
+    "live-server": "^1.2.0",
+    "playwright": "^1.64.1"
   }
 }
