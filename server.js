@@ -386,6 +386,16 @@ function startServer(port) {
       return json(200, { ok: true });
     }
 
+    if (pathname === '/admin' || pathname === '/admin/') {
+      return serveStatic('/index.html', res);
+    }
+    if (pathname === '/play' || pathname === '/play/') {
+      return serveStatic('/player.html', res);
+    }
+    if (pathname === '/join-new-game' || pathname === '/join-new-game/') {
+      return serveStatic('/player.html', res);
+    }
+
     serveStatic(pathname, res);
   });
 
