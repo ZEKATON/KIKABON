@@ -775,7 +775,7 @@ html, body {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
   100% { transform: translateY(80px) rotate(8deg); opacity: 0; }
 }
-.card-fall { animation: card-fall 0.6s ease-in forwards; pointer-events: none; }
+.card-fall { animation: card-fall 0.6s ease-in forwards; }
 .btn-add-time {
   background: linear-gradient(135deg, #1e6be6, #4fa3ff);
   color: #fff; border: none; font-weight: 700;
@@ -3056,11 +3056,11 @@ html, body {
     color: #fff;
   }
   @keyframes fill-feedback-show {
-    0%   { transform: scale(0.65); opacity: 0; }
-    12%  { transform: scale(1.08); opacity: 1; }
-    22%  { transform: scale(1);    opacity: 1; }
+    0%   { opacity: 0; }
+    12%  { opacity: 1; }
+    22%  { opacity: 1; }
     72%  { opacity: 1; }
-    100% { opacity: 0; transform: scale(0.95); }
+    100% { opacity: 0; }
   }
 
 .fill-player-body {
@@ -3172,19 +3172,31 @@ html, body {
   position: fixed;
   right: 14px;
   bottom: 14px;
-  z-index: 1300;
-  min-height: 42px;
-  padding: 10px 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: rgba(26,21,48,0.94);
-  color: var(--text);
-  box-shadow: var(--shadow);
+  z-index: 2000;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50%;
+  background: rgba(26,21,48,0.78);
+  color: var(--text2);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.28);
   font-family: var(--font-main);
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
   cursor: pointer;
-  transition: transform 0.2s, background 0.2s;
+  opacity: 0.72;
+  transition: opacity 0.2s, transform 0.2s, background 0.2s, color 0.2s;
 }
-.fullscreen-toggle:hover { background: var(--card2); transform: translateY(-2px); }
+.fullscreen-toggle:hover,
+.fullscreen-toggle:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  background: var(--card2);
+  transform: translateY(-2px);
+  outline: none;
+}
 .fullscreen-toggle:active { transform: translateY(0); }

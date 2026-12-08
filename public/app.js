@@ -712,7 +712,9 @@ const App = (() => {
     const button = document.getElementById('fullscreen-toggle');
     if (!button) return;
     const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    button.textContent = isFullscreen ? '↙ Quitter le plein écran' : '⛶ Plein écran';
+    button.textContent = isFullscreen ? '↙' : '⛶';
+    button.title = isFullscreen ? 'Quitter le plein écran' : 'Afficher en plein écran';
+    button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', isFullscreen ? 'true' : 'false');
   }
 
