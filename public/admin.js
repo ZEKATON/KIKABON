@@ -1098,6 +1098,18 @@ const Admin = (() => {
       App.state.players = players;
       Lobby.refreshPlayers();
     });
+
+    adminSSE.addEventListener('open', () => {});
+    adminSSE.onopen = async () => {
+      try {
+        const response = await fetch(apiUrl(`/api/game/${code}`));
+        if (!response.ok) return;
+        const data = await response.json();
+        const players = Array.isArray(data.players) ? data.players : [];
+        App.state.players = players;
+        Lobby.refreshPlayers();
+      } catch (e) {}
+    };
   }
 
   async function launchGame() {

@@ -72,7 +72,7 @@ function startServer(port) {
     if (pathname === '/api/game-active' && method === 'GET') {
       const game = getLatestActiveGame();
       if (!game) return json(404, { error: 'Aucune partie active' });
-      return json(200, { code: game.code, playerCount: game.players.length, gamePhase: game.gamePhase });
+      return json(200, { code: game.code, playerCount: game.players.length, players: game.players, gamePhase: game.gamePhase });
     }
 
     if (pathname.startsWith('/api/game/') && method === 'GET') {
@@ -92,6 +92,7 @@ function startServer(port) {
       return json(200, {
         code,
         playerCount: game.players.length,
+        players: game.players,
         gamePhase: game.gamePhase,
       });
     }
@@ -491,7 +492,7 @@ function uniqueCode() {
 function getLatestActiveGame(exceptCode) {
   let latestGame = null;
   for (const game of games.values()) {
-    if (game.gamePhase !== 'ended' && game.gamePhase !== 'lobby' && game.code !== exceptCode) {
+    if (game.gamePhase !== 'ended' && game.code !== exceptCode) {
       if (!latestGame || game.createdAt > latestGame.createdAt) {
         latestGame = game;
       }
@@ -503,10 +504,10 @@ function getLatestActiveGame(exceptCode) {
 function broadcast(code, type, payload) {
   const game = games.get(code);
   if (!game) return;
-  const json = JSON.stringify({ type, payload });
+  const json = JSON.stringify(payload || {});
   game.sseClients.forEach(client => {
     try {
-      client.write(`data: ${json}\n\n`);
+      client.write(`event: ${type}\ndata: ${json}\n\n`);
     } catch (e) {
       console.error('Error broadcasting to client:', e);
     }
