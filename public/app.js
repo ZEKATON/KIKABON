@@ -500,6 +500,9 @@ const App = (() => {
 
   // ---- Init ----
   function init() {
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+    updateFullscreenButton();
     initAvatarGrid();
     loadSettings();
     loadSavedQuizzes();
@@ -705,7 +708,34 @@ const App = (() => {
     renderQuizList();
   }
 
-  return { state, AVATARS, PLAYER_COLORS, showScreen, requestAdminAccess, submitAdminPassword, cancelAdminAccess, joinGame, joinGameWithCode, goToJoinStep, initQuizList, renderQuizList, showToast, playSound, startLobbyMusic, stopLobbyMusic, loadSavedQuizzes, persistSavedQuizzes, updateTrackLength, updateAdminCurrentCodeBadge, init };
+  function updateFullscreenButton() {
+    const button = document.getElementById('fullscreen-toggle');
+    if (!button) return;
+    const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    button.textContent = isFullscreen ? '↙ Quitter le plein écran' : '⛶ Plein écran';
+    button.setAttribute('aria-pressed', isFullscreen ? 'true' : 'false');
+  }
+
+  async function toggleFullscreen() {
+    try {
+      const isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFullscreen) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        const root = document.documentElement;
+        if (root.requestFullscreen) await root.requestFullscreen();
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+        else showToast('Le plein écran n\'est pas pris en charge par ce navigateur.', 'error');
+      }
+    } catch (error) {
+      showToast('Impossible de modifier le plein écran.', 'error');
+    } finally {
+      updateFullscreenButton();
+    }
+  }
+
+  return { state, AVATARS, PLAYER_COLORS, showScreen, requestAdminAccess, submitAdminPassword, cancelAdminAccess, joinGame, joinGameWithCode, goToJoinStep, initQuizList, renderQuizList, showToast, playSound, startLobbyMusic, stopLobbyMusic, loadSavedQuizzes, persistSavedQuizzes, updateTrackLength, updateAdminCurrentCodeBadge, toggleFullscreen, updateFullscreenButton, init };
 })();
 
 // ============================================================

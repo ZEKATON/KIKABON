@@ -132,10 +132,11 @@ html, body {
   display: flex; gap: 8px; margin-top: 8px;
 }
 .quiz-card-btn {
-  flex: 1; padding: 8px; background: var(--card2);
+  flex: 1; padding: 8px 12px;
   border: 1px solid var(--border); border-radius: 8px;
   color: var(--text2); cursor: pointer; font-size: 12px;
   transition: all 0.2s;
+  background: var(--card2);
 }
 .quiz-card-btn:hover { background: rgba(247,201,72,0.1); color: var(--accent); }
 
@@ -3165,3 +3166,25 @@ html, body {
 }
 .btn-warning:hover { opacity: .88; }
 .btn-warning:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ===== FULLSCREEN TOGGLE ===== */
+.fullscreen-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 1300;
+  min-height: 42px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(26,21,48,0.94);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.2s, background 0.2s;
+}
+.fullscreen-toggle:hover { background: var(--card2); transform: translateY(-2px); }
+.fullscreen-toggle:active { transform: translateY(0); }
