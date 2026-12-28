@@ -760,6 +760,24 @@ function connectSSE(code) {
       if (status) status.textContent = 'En attente...';
     });
 
+    sse.addEventListener('clue', function(e) {
+      const d = JSON.parse(e.data);
+      Modes.showClues(d.text, d.clues);
+    });
+
+    sse.addEventListener('gameStart', function(e) {
+      const data = JSON.parse(e.data || '{}');
+      const me = playerState.currentPlayer;
+      const team = me && data.teams && data.teams[me.id];
+      document.querySelector('.kk-team-badge')?.remove();
+      if (!team) return;
+      const badge = document.createElement('div');
+      badge.className = 'kk-team-badge';
+      badge.style.background = team.color;
+      badge.textContent = 'Équipe des ' + team.name;
+      document.body.appendChild(badge);
+    });
+
     sse.addEventListener('countdown', function() { Enhance.countdown(); });
 
     sse.addEventListener('question', function(e) {

@@ -125,7 +125,7 @@ const Game = (() => {
     document.getElementById('question-result').style.display = 'none';
 
     // Informer les joueurs
-    adminBroadcast('gameStart');
+    adminBroadcast('gameStart', Modes.start(players, questions.length));
   }
 
   // ---- Lancer une question par l'admin ----
@@ -140,7 +140,7 @@ const Game = (() => {
       adminBroadcast('countdown');
       Enhance.countdown(() => { launching = false; startQuestion(); });
     };
-    if (waitingForNextLaunch) Enhance.showRace(App.state.players, Math.max(total, 1), go);
+    if (waitingForNextLaunch) Modes.between(App.state.players, Math.max(total, 1), go);
     else go();
   }
 
@@ -207,6 +207,8 @@ const Game = (() => {
     openAnswer.style.display = 'none';
     choicesGrid.innerHTML = '';
 
+    Modes.startClues(q, adminBroadcast);
+
     // Timer
     startTimer();
     App.playSound('question');
@@ -248,6 +250,7 @@ const Game = (() => {
     if (!questionActive) return;
     questionActive = false;
     stopTimer();
+    Modes.stopClues();
     App.playSound('tada');
 
     const q = App.state.questions[currentQuestionIdx];
@@ -255,7 +258,7 @@ const Game = (() => {
     const correctAnswerText = getCorrectAnswerText();
 
     // Pour les questions ouvertes, afficher le panneau de validation admin
-    if (q.type === 'open') {
+    if (q.type === 'open' && !q.clues) {
       _pendingOpenQuestion = { statusText, correctAnswerText, correctIndices };
       showOpenAnswerValidation(q);
       return;
@@ -533,6 +536,8 @@ const Game = (() => {
       player.prevScore = scoreBefore;
       player.prevPosition = player.position || 0;
       const b = Enhance.bonus(player, isCorrect, ((player.answerTime || Date.now()) - questionStart) / 1000, getQuestionTime());
+      player.lastCorrect = isCorrect;
+      if (isCorrect && q.clues) b.points = Modes.cluePoints(player);
       if (isCorrect) advance(player, b);
 
       results.push({

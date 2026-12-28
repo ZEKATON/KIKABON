@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KIKABON : atelier</title>
+<style>body{margin:0;font:18px/1.5 system-ui,sans-serif;background:#eef2ff;color:#111}main{max-width:560px;margin:auto;padding:20px}input,textarea,select{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:6px 0;border:2px solid #a5b4fc;border-radius:8px}button{font:700 1rem system-ui;padding:12px 18px;border:0;border-radius:10px;background:#4f46e5;color:#fff;margin:6px 0}.card{background:#fff;padding:14px;border-radius:12px;margin:10px 0}button.on{background:#15803d}</style></head>
+<body><main><h1>Atelier KIKABON</h1><div id="view"></div><p id="msg" role="status"></p></main>
+<script>
+const code = new URLSearchParams(location.search).get('code');
+const $ = id => document.getElementById(id);
+let user, name = '', last = '';
+try { user = sessionStorage.getItem('kk_user'); name = sessionStorage.getItem('kk_name') || ''; } catch (e) {}
+user = user || Math.random().toString(36).slice(2);
+try { sessionStorage.setItem('kk_user', user); } catch (e) {}
+function el(tag, text, parent) { const e = document.createElement(tag); e.textContent = text || ''; (parent || $('view')).appendChild(e); return e; }
+async function call(action, data) {
+  const r = await fetch('/api/atelier/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, user, name, ...data }) });
+  const d = await r.json();
+  $('msg').textContent = r.ok ? '' : d.error;
+  return r.ok ? d : null;
+}
+function render(d) {
+  const key = name + d.phase + d.prompt + (d.phase === 'vote' || d.phase === 'results' ? JSON.stringify(d.answers) : '');
+  if (key === last) return;
+  last = key;
+  $('view').textContent = '';
+  if (!name) {
+    const i = el('input'); i.placeholder = 'Ton prénom'; i.maxLength = 20;
+    el('button', 'Entrer').onclick = () => { name = i.value.trim(); try { sessionStorage.setItem('kk_name', name); } catch (e) {} refresh(); };
+  } else if (d.phase === 'write') {
+    el('h2', d.prompt);
+    const t = el('textarea'); t.maxLength = 400; t.rows = 5;
+    el('button', 'Envoyer ma réponse').onclick = async () => { if (await call('answer', { text: t.value })) $('msg').textContent = 'Réponse envoyée. Tu peux encore la modifier.'; };
+  } else if (d.phase === 'vote' || d.phase === 'results') {
+    el('h2', d.phase === 'vote' ? 'Vote pour 2 réponses au maximum' : 'Résultats du vote');
+    d.answers.forEach((a, i) => {
+      const c = el('div'); c.className = 'card'; el('p', a.text, c);
+      if (d.phase === 'results') el('b', (i + 1) + '. ' + a.name + ' : ' + a.votes + ' vote(s)', c);
+      else if (a.mine) el('em', 'Ta réponse', c);
+      else { const b = el('button', a.voted ? '✓ Choisie' : 'Choisir', c); b.className = a.voted ? 'on' : ''; b.onclick = async () => { const n = await call('vote', { id: a.id }); if (n) render(n); }; }
+    });
+  } else if (d.phase === 'create') {
+    el('h2', 'Invente une question');
+    const q = el('textarea'); q.placeholder = 'Ta question'; q.maxLength = 300;
+    const choices = [0, 1, 2, 3].map(i => { const c = el('input'); c.placeholder = 'Réponse ' + 'ABCD'[i] + (i > 1 ? ' (facultative)' : ''); return c; });
+    el('label', 'Quelle est la bonne réponse ?');
+    const s = el('select'); 'ABCD'.split('').forEach((l, i) => { el('option', l, s).value = i; });
+    el('button', 'Proposer au professeur').onclick = async () => {
+      const filled = choices.map((c, i) => ({ text: c.value.trim(), i })).filter(c => c.text);
+      const ok = await call('propose', { question: q.value, choices: filled.map(c => c.text), correct: filled.findIndex(c => c.i === Number(s.value)) });
+      if (ok) { q.value = ''; choices.forEach(c => { c.value = ''; }); $('msg').textContent = 'Question envoyée !'; }
+    };
+  } else el('p', 'En attente du professeur…');
+}
+async function refresh() { try { const d = await call('state'); if (d) render(d); } catch (e) {} }
+refresh(); setInterval(refresh, 2000);
+</script></body></html>
