@@ -1127,12 +1127,6 @@ const Admin = (() => {
           code: App.state.currentQuiz?.gameCode || null,
         }),
       });
-      if (res.status === 401) {
-        try { sessionStorage.removeItem('kikabon_admin_ok'); } catch (e) {}
-        App.state.accessGranted = false;
-        App.requestAdminAccess('screen-admin');
-        return;
-      }
       if (!res.ok) throw new Error('server error');
       const { code, adminToken } = await res.json();
 
