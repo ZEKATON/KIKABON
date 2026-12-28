@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>KIKABON : nouveau mot de passe</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="enhance.css"></head>
+<body><main class="reset-box"><h1>Nouveau mot de passe</h1><input type="password" id="pwd" minlength="10" autocomplete="new-password" aria-label="Nouveau mot de passe (10 caractères minimum)" placeholder="10 caractères minimum"><button class="btn btn-primary" id="ok">Enregistrer</button><p id="msg" role="status"></p><a href="/admin">Retour à KIKABON</a></main>
+<script>
+document.getElementById('ok').onclick = async function () {
+  const r = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: location.hash.slice(1), password: document.getElementById('pwd').value }) });
+  const d = await r.json();
+  document.getElementById('msg').textContent = d.ok ? 'Mot de passe enregistré.' : d.error;
+};
+</script></body></html>

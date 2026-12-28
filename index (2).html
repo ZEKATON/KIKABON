@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css?v=20261208a">
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="stylesheet" href="enhance.css">
 </head>
 <body class="admin-shell">
 <button id="fullscreen-toggle" class="fullscreen-toggle" type="button" aria-label="Afficher en plein écran" title="Afficher en plein écran" aria-pressed="false">
@@ -218,6 +219,10 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
             <input type="number" id="setting-track" value="10" min="5" max="20">
           </div>
           <div class="setting-card">
+            <label>🚀 Turbo (rapidité et séries)</label>
+            <input type="checkbox" id="setting-turbo">
+          </div>
+          <div class="setting-card">
             <label>🎵 Sons activés</label>
             <label class="toggle">
               <input type="checkbox" id="setting-sound" checked>
@@ -241,6 +246,7 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
     </div>
 
     <div class="lobby-main-row">
+      <div class="lobby-code-box">Code de la partie<span id="lobby-code"></span></div>
       <div class="lobby-qr-section">
         <div id="lobby-qrcode"></div>
         <p class="lobby-qr-hint">📱 Scanne pour rejoindre directement la partie</p>
@@ -290,7 +296,8 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
         <span class="timer-text" id="timer-text">30</span>
       </div>
 
-      <div class="question-card" id="question-card">
+      <div id="answer-count" role="status"></div>
+<div class="question-card" id="question-card">
         <div class="question-category" id="question-category">Question</div>
         <div class="question-text" id="question-text"></div>
 
@@ -506,7 +513,8 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
         onkeydown="if(event.key==='Enter') App.submitAdminPassword(); if(event.key==='Escape') App.cancelAdminAccess();"
       >
     </div>
-    <div id="admin-auth-error" class="admin-auth-error" style="display:none">
+    <button type="button" class="forgot" onclick="Enhance.forgot()">Mot de passe oublié ?</button><p id="forgot-msg" role="status"></p>
+<div id="admin-auth-error" class="admin-auth-error" style="display:none">
       ❌ Mot de passe incorrect. Accès refusé.
     </div>
     <div class="admin-auth-actions">
@@ -516,6 +524,7 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
   </div>
 </div>
 
+<script src="enhance.js"></script>
 <script src="app.js?v=20261208b"></script>
 <script src="admin.js?v=20261208b"></script>
 <script src="game.js?v=20261208b"></script>

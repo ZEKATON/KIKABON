@@ -1,0 +1,26 @@
+.kk-overlay{position:fixed;inset:0;z-index:9000;background:#101a3df5;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;overflow:auto}
+.kk-count b{font-size:min(45vw,18rem);color:#ffd43b;animation:kk-pop .8s ease-out}
+.kk-race{justify-content:safe center}
+.kk-lanes{position:relative;width:min(1100px,100%);flex-shrink:0}
+.kk-lane{position:absolute;left:0;right:0;height:46px;display:grid;grid-template-columns:minmax(90px,200px) 1fr 80px;gap:12px;align-items:center;transition:top .9s cubic-bezier(.3,1.3,.5,1)}
+.kk-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:700}
+.kk-road,#screen-game .lane-track{position:relative;background:#3b4252;border-block:3px solid #f8fafc;border-radius:6px;height:38px}
+.kk-road::after{content:'';position:absolute;right:0;top:0;bottom:0;width:18px;background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/12px 12px}
+.kk-car{position:absolute;top:2px;width:56px;margin-left:-4px;translate:-60% 0;transition:left 1.1s ease-in-out;z-index:1}
+.kk-car:not([style*="left:0%"]){translate:-90% 0}
+.kart{display:block;width:100%}
+#screen-game .lane-car{width:52px;display:inline-block;transition:transform .3s}
+.lobby-code-box{text-align:center}.lobby-code-box span{display:block;font-size:clamp(3.5rem,11vw,9rem);font-weight:900;letter-spacing:.12em;line-height:1.1;color:#ffd43b}
+.lobby-main-row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:32px}
+#lobby-qrcode{background:#fff;padding:14px;border-radius:14px}
+.lobby-player-card{animation:kk-pop .5s cubic-bezier(.3,1.8,.5,1)}
+.lobby-player-count{font-size:1.6rem;font-weight:800}
+#answer-count{font-size:1.3rem;font-weight:800;text-align:center;padding:8px}
+.podium-block{background:linear-gradient(#ffe27a,#e0a100);border-radius:14px 14px 0 0;min-width:120px;font-size:2.4rem}
+.second .podium-block{background:linear-gradient(#eef2f7,#9aa8ba)}.third .podium-block{background:linear-gradient(#f3b98a,#a8602c)}
+.btn{border-radius:10px;font-weight:800}
+.btn-primary{background:#4f46e5;box-shadow:0 4px 0 #312e81}
+.forgot{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;margin-top:10px}
+.reset-box{max-width:420px;margin:15vh auto;display:grid;gap:14px;padding:24px;background:#fff;color:#111;border-radius:14px}.reset-box input{padding:12px;font:inherit}
+@keyframes kk-pop{from{transform:scale(.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.kk-overlay *,.lobby-player-card{animation:none!important;transition:none!important}}

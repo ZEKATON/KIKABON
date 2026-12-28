@@ -97,6 +97,9 @@ const Game = (() => {
 
     // Reset
     currentQuestionIdx = 0;
+    questionActive = false;
+    launching = false;
+    players.forEach(p => { p.streak = 0; p.prevScore = 0; p.prevPosition = 0; });
     finishRankCounter = 0;
     waitingForNextLaunch = false;
     questionStatsHistory = [];
@@ -126,8 +129,24 @@ const Game = (() => {
   }
 
   // ---- Lancer une question par l'admin ----
+  let launching = false, questionStart = 0;
   function launchQuestion() {
+    if (launching || questionActive) return;
+    launching = true;
+    closeAdminResultsModal();
+    const total = App.state.questions.length;
+    const go = () => {
+      if (waitingForNextLaunch && currentQuestionIdx + 1 >= total) { launching = false; startQuestion(); return; }
+      adminBroadcast('countdown');
+      Enhance.countdown(() => { launching = false; startQuestion(); });
+    };
+    if (waitingForNextLaunch) Enhance.showRace(App.state.players, Math.max(total, 1), go);
+    else go();
+  }
+
+  function startQuestion() {
     const questions = App.state.questions;
+    questionStart = Date.now();
     if (waitingForNextLaunch) {
       currentQuestionIdx++;
       waitingForNextLaunch = false;
@@ -511,10 +530,10 @@ const Game = (() => {
         }
       }
 
-      // Avancer si correct
-      if (isCorrect) {
-        advance(player);
-      }
+      player.prevScore = scoreBefore;
+      player.prevPosition = player.position || 0;
+      const b = Enhance.bonus(player, isCorrect, ((player.answerTime || Date.now()) - questionStart) / 1000, getQuestionTime());
+      if (isCorrect) advance(player, b);
 
       results.push({
         playerId: player.id,
@@ -542,7 +561,7 @@ const Game = (() => {
         <div class="lane-track">
           <div class="lane-progress" id="progress-${player.id}" style="width:0%;background:${player.color}"></div>
         </div>
-        <span class="lane-car" id="car-${player.id}">🏎️</span>
+        <span class="lane-car" id="car-${player.id}">${Enhance.car(player.color)}</span>
       `;
       lanes.appendChild(lane);
     });
@@ -723,14 +742,14 @@ const Game = (() => {
   }
 
   // ---- Avancer un joueur ----
-  function advance(player) {
+  function advance(player, b) {
     const trackLen = Math.max(App.state.questions.length, 1);
     App.state.settings.trackLength = trackLen;
     const currentScore = Number.isFinite(Number(player.score)) ? Number(player.score) : 0;
     const currentPosition = Number.isFinite(Number(player.position)) ? Number(player.position) : 0;
     const step = Number.isFinite(Number(App.state.settings.advancePerCorrect)) ? Number(App.state.settings.advancePerCorrect) : 1;
-    player.score = currentScore + 100;
-    player.position = Math.min(currentPosition + step, trackLen);
+    player.score = currentScore + b.points;
+    player.position = Math.min(currentPosition + step * b.boost, trackLen);
     updateTrackUI(player);
 
     if (player.position >= trackLen && !player.finished) {
@@ -780,6 +799,7 @@ const Game = (() => {
 
     // Confettis
     launchConfetti();
+    Enhance.fanfare();
 
     // Podium des 3 premiers (gestion des égalités)
     const podiumEl = document.getElementById('podium-stage');
@@ -844,7 +864,7 @@ const Game = (() => {
     const maxScore = players[0]?.score || 1;
 
     players.forEach((p, i) => {
-      const percentage = Math.round((p.score / maxPossibleScore) * 100);
+      const percentage = p.score + ' pts';
       const row = document.createElement('div');
       const isMe = App.state.currentPlayer && p.id === App.state.currentPlayer.id;
       row.className = `score-row${isMe ? ' is-me' : ''}`;
@@ -855,7 +875,7 @@ const Game = (() => {
         <div class="score-bar-wrap">
           <div class="score-bar" style="width:${(p.score / maxScore) * 100}%"></div>
         </div>
-        <span class="score-val">${percentage}%</span>
+        <span class="score-val">${percentage}</span>
       `;
       scoresEl.appendChild(row);
     });

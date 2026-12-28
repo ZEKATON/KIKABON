@@ -760,6 +760,8 @@ function connectSSE(code) {
       if (status) status.textContent = 'En attente...';
     });
 
+    sse.addEventListener('countdown', function() { Enhance.countdown(); });
+
     sse.addEventListener('question', function(e) {
       const data = JSON.parse(e.data);
       const idx = Number.isInteger(data.currentQuestionIndex) ? data.currentQuestionIndex : data.idx;

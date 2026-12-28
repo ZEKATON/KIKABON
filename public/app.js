@@ -44,7 +44,6 @@ const App = (() => {
   // ---- Garde admin ----
   const ADMIN_SCREENS = new Set(['screen-quiz-list', 'screen-admin', 'screen-lobby', 'screen-game']);
 
-  const ADMIN_PASSWORD = 'FORMA974';
   const ADMIN_SESSION_KEY = 'kikabon_admin_ok';
 
   // ---- Écrans ----
@@ -260,11 +259,15 @@ const App = (() => {
     setTimeout(() => { if (input) input.focus(); }, 80);
   }
 
-  function submitAdminPassword() {
+  async function submitAdminPassword() {
     const input = document.getElementById('admin-auth-input');
     const err   = document.getElementById('admin-auth-error');
-    const val   = input ? input.value : '';
-    if (val === ADMIN_PASSWORD) {
+    let ok = false;
+    try {
+      const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: input ? input.value : '' }) });
+      ok = r.ok;
+    } catch (e) {}
+    if (ok) {
       try { sessionStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (e) {}
       // Déblocage immédiat de l'interface, fermeture avec fondu
       state.accessGranted = true;

@@ -5,6 +5,7 @@
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
+const auth = require('./auth');
 
 const requestedPort = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -16,6 +17,7 @@ function startServer(port) {
     const method   = req.method;
 
     res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     if (method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
@@ -25,9 +27,12 @@ function startServer(port) {
       res.end(JSON.stringify(data));
     };
 
+    if (pathname.startsWith('/api/auth/')) return auth.handle(req, res, pathname, readBody, json);
+
     // ── POST /api/host ─────────────────────────────────────────
     // L'admin crée une nouvelle session de jeu
     if (pathname === '/api/host' && method === 'POST') {
+      if (!auth.isAdmin(req)) return json(401, { error: 'Connexion professeur requise' });
       const body = await readBody(req);
       if (!Array.isArray(body.questions) || body.questions.length === 0) {
         return json(400, { error: 'questions required' });
@@ -127,8 +132,10 @@ function startServer(port) {
       }
 
       const body = await readBody(req);
+      body.avatar = String(body.avatar || '').replace(/[<>"'&`]/g, '').slice(0, 8);
+      body.color = /^#[0-9a-fA-F]{6}$/.test(body.color) ? body.color : '';
       const requestedPlayerId = Number(body.playerId);
-      const requestedName = String(body.name || '').slice(0, 30);
+      const requestedName = String(body.name || '').replace(/[<>"'&`]/g, '').slice(0, 30);
       const requestedSessionId = String(body.sessionId || '').slice(0, 80);
       const normalizedRequestedName = normalizePlayerName(requestedName);
       const currentQuestionPayload = game.currentQuestion
