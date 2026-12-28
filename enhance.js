@@ -63,6 +63,13 @@ const Enhance = (() => {
       });
     } catch (e) {}
   }
+  async function forgot() {
+    const msg = $('forgot-msg');
+    msg.textContent = 'Envoi…';
+    const r = await fetch('/api/auth/forgot', { method: 'POST' });
+    const d = await r.json();
+    msg.textContent = d.ok ? 'E-mail envoyé à l’adresse du professeur.' : d.error;
+  }
   window.addEventListener('DOMContentLoaded', () => {
     const turbo = $('setting-turbo');
     if (!turbo) return; // page élève
@@ -74,5 +81,5 @@ const Enhance = (() => {
       if (answers) answers.textContent = `Réponses reçues : ${App.state.players.filter(p => p.answeredCurrentQuestion).length} / ${App.state.players.length}`;
     }, 300);
   });
-  return { car, countdown, showRace, bonus, fanfare };
+  return { car, countdown, showRace, bonus, fanfare, forgot };
 })();
