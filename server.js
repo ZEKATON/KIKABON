@@ -5,6 +5,7 @@
 const http = require('http');
 const fs   = require('fs');
 const path = require('path');
+const atelier = require('./atelier-server');
 
 const requestedPort = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -24,6 +25,8 @@ function startServer(port) {
       res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(data));
     };
+
+    if (pathname.startsWith('/api/atelier/')) return atelier.handle(req, res, url, readBody, json);
 
     // ── POST /api/host ─────────────────────────────────────────
     // L'admin crée une nouvelle session de jeu
@@ -246,6 +249,7 @@ function startServer(port) {
         delete filteredQuestion.correct;
         delete filteredQuestion.correctIndices;
         delete filteredQuestion.answer;
+        delete filteredQuestion.clues;
         initPayload.currentQuestion = {
           question: filteredQuestion,
           idx:      game.currentQuestion.idx,
@@ -379,6 +383,7 @@ function startServer(port) {
         delete filteredQuestion.correct;
         delete filteredQuestion.correctIndices;
         delete filteredQuestion.answer;
+        delete filteredQuestion.clues;
         payloadToBroadcast = {
           ...payloadToBroadcast,
           question: filteredQuestion,

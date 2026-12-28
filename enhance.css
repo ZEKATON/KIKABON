@@ -24,3 +24,15 @@
 .reset-box{max-width:420px;margin:15vh auto;display:grid;gap:14px;padding:24px;background:#fff;color:#111;border-radius:14px}.reset-box input{padding:12px;font:inherit}
 @keyframes kk-pop{from{transform:scale(.2);opacity:0}}
 @media(prefers-reduced-motion:reduce){.kk-overlay *,.lobby-player-card{animation:none!important;transition:none!important}}
+#question-text{white-space:pre-line}
+.kk-board{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(52vh,90vw);flex-shrink:0}
+.kk-board i{aspect-ratio:1;border-radius:10px;border:2px solid #fff5}.kk-board i.new{animation:kk-pop .8s .3s both}
+.kk-teams{display:flex;gap:32px;font-size:1.6rem;background:#fff;padding:0 20px;border-radius:12px}
+.kk-boss{width:min(360px,70vw);flex-shrink:0}.kk-boss.hit{animation:kk-hit .12s 6 alternate}.kk-boss.dead{opacity:.35;transform:rotate(80deg);transition:1s}
+.kk-hp{width:min(600px,90vw);height:28px;background:#fff3;border-radius:99px;overflow:hidden;flex-shrink:0}.kk-hp span{display:block;height:100%;background:#ef4444;transition:width 1s}
+.mystery-box{margin:0 0 16px}.mystery-box textarea{width:100%;min-height:80px;margin:8px 0;padding:10px;font:inherit}
+.kk-team-badge{position:fixed;bottom:10px;left:50%;translate:-50% 0;padding:6px 18px;border-radius:99px;color:#fff;font-weight:800;z-index:50}
+@keyframes kk-hit{to{transform:translateX(12px);filter:brightness(2)}}
+.kk-atelier{justify-content:flex-start}.kk-atelier textarea{width:min(800px,100%);min-height:70px;flex-shrink:0;padding:10px;font:inherit}
+.kk-qr{background:#fff;padding:10px;border-radius:10px}.kk-atelier a{color:#ffd43b;overflow-wrap:anywhere}
+.kk-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.kk-list{width:min(800px,100%)}.kk-card{background:#fff;color:#111;border-radius:12px;padding:12px;margin:10px 0}

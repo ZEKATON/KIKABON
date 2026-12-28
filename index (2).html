@@ -143,8 +143,13 @@
           <div class="header-actions">
             <button class="btn btn-secondary sm" onclick="Admin.addQuestion('qcm')">+ QCM</button>
             <button class="btn btn-secondary sm" onclick="Admin.addQuestion('open')">+ Question ouverte</button>
+              <button class="btn btn-secondary sm" onclick="Atelier.open()">🛠️ Atelier : vote et questions d’élèves</button>
           </div>
         </div>
+        <details class="mystery-box"><summary>🔍 Ajouter des mots mystère</summary>
+          <textarea id="mystery-input" aria-label="Mots mystère" placeholder="Une ligne par mot : AMORTISSEMENT | Il concerne les immobilisations | Il étale un coût | Il peut être linéaire"></textarea>
+          <button class="btn btn-secondary sm" onclick="Modes.addMysteries()">Ajouter au quiz</button>
+        </details>
         <div id="questions-list" class="questions-list"></div>
         <div class="empty-state" id="questions-empty">
           <p>📋 Aucune question pour l'instant</p>
@@ -217,6 +222,10 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
           <div class="setting-card">
             <label>🏁 Nombre de cases jusqu'à la victoire</label>
             <input type="number" id="setting-track" value="10" min="5" max="20">
+          </div>
+          <div class="setting-card">
+            <label for="setting-mode">🎲 Mode de jeu</label>
+            <select id="setting-mode"><option value="race">Course</option><option value="teams">Bataille d’équipes</option><option value="boss">Boss collectif</option></select>
           </div>
           <div class="setting-card">
             <label>🚀 Turbo (rapidité et séries)</label>
@@ -524,6 +533,8 @@ RÉPONSE: Processus par lequel les plantes produisent leur énergie</pre>
 </div>
 
 <script src="enhance.js"></script>
+<script src="modes.js"></script>
+<script src="atelier.js"></script>
 <script src="app.js?v=20261208b"></script>
 <script src="admin.js?v=20261208b"></script>
 <script src="game.js?v=20261208b"></script>

@@ -1078,6 +1078,7 @@ const Admin = (() => {
         player.lastAnswerIndex = player.lastAnswerIndices.length > 0 ? player.lastAnswerIndices[0] : null;
         player.lastAnswer = answer;
         player.answerTime = Date.now();
+        player.clueAt = Modes.revealed();
         // Indicateur vert : le joueur a répondu
         const ind = document.getElementById(`indicator-${playerId}`);
         if (ind) { ind.className = 'answer-indicator answered'; ind.title = 'A répondu'; }
