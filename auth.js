@@ -12,12 +12,13 @@ let reset = null, lastMail = 0;
 const hash = (pwd, salt) => crypto.scryptSync(String(pwd), salt, 32);
 const sha = v => crypto.createHash('sha256').update(String(v)).digest();
 function checkPassword(pwd) {
+  const env = process.env.ADMIN_PASSWORD;
+  if (env) return crypto.timingSafeEqual(sha(pwd), sha(env));
   try {
     const s = JSON.parse(fs.readFileSync(FILE, 'utf8'));
     return crypto.timingSafeEqual(hash(pwd, s.salt), Buffer.from(s.hash, 'hex'));
   } catch {
-    const env = process.env.ADMIN_PASSWORD;
-    return !!env && crypto.timingSafeEqual(sha(pwd), sha(env));
+    return false;
   }
 }
 function isAdmin(req) {
