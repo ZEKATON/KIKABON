@@ -603,6 +603,7 @@ const Game = (() => {
 
     timer = setInterval(() => {
       timeLeft--;
+      Enhance.tick(timeLeft);
       const pct = (timeLeft / getQuestionTime()) * 100;
       bar.style.setProperty('--progress', pct + '%');
       text.textContent = timeLeft;
